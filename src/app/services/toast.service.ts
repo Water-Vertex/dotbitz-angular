@@ -20,17 +20,22 @@ export class ToastService {
     this.showToast(title, message, 'info');
   }
 
-  private showToast(title: string, message: string, type: 'success' | 'error' | 'info') {
+  warning(title: string, message: string) {
+    this.showToast(title, message, 'warning');
+  }
+
+  private showToast(title: string, message: string, type: 'success' | 'error' | 'info' | 'warning') {
     const colorMap = {
       success: '#10b981',
       error: '#ef4444',
-      info: '#3b82f6'
+      info: '#3b82f6',
+      warning: '#f3f63b'
     };
 
     const toast = document.createElement('div');
     toast.className = 'fixed bottom-5 right-5 z-50 max-w-xs p-4 rounded-lg shadow-lg text-white animate-slide-in';
     toast.style.backgroundColor = colorMap[type];
-    
+
     toast.innerHTML = `
       <div class="flex items-start">
         <div class="flex-shrink-0">
@@ -45,7 +50,7 @@ export class ToastService {
         </button>
       </div>
     `;
-    
+
     document.body.appendChild(toast);
 
     // Auto remove after 5 seconds

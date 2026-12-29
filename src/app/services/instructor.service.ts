@@ -1,19 +1,24 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
-import { catchError, map } from 'rxjs/operators';
+import { catchError, map, tap } from 'rxjs/operators';
 
 import {
   InstructorPayload,
-  InstructorApiResponse
+  InstructorApiResponse,
+  Instructor
 } from '../models/instructor.model';
+import { environment } from '../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
 })
 export class InstructorService {
 
-  private apiUrl = 'http://localhost:8000/api/instructors';
+  private apiUrl = environment.AdminApiUrl + '/instructors';
+  private InstructorApiUrl = environment.InstructorApiUrl;
+  // private apiUrl = 'http://localhost:8000/api/instructors';
+
 
   constructor(private http: HttpClient) {}
 
@@ -136,5 +141,80 @@ getInstructors(search: string = ''): Observable<any> {
       })
     );
   }
-  
+
+   getProfile(): Observable<any> {
+        console.log('🔷 Service: getProfile() called');
+        console.log('🔷 API URL:', `${this.InstructorApiUrl}/profile`);
+        console.log('🔷 Token exists:', !!localStorage.getItem('token'));
+
+        return this.http.get(`${this.InstructorApiUrl}/profile`, {
+          headers: this.getHeaders()
+        }).pipe(
+          tap(response => {
+            console.log('✅ Service: Response received:', response);
+          }),
+        catchError(err => {
+          console.error('❌ Service: Request failed:', err);
+          console.error('❌ Service: Error status:', err.status);
+          console.error('❌ Service: Error body:', err.error);
+          return throwError(() => err);
+        })
+      );
+    }
+
+    updateProfile(data: Partial<Instructor>): Observable<any> {
+      return this.http.put(`${this.InstructorApiUrl}/profile`, data, {
+        headers: this.getHeaders()
+      }).pipe(
+        catchError(err => throwError(() => err))
+      );
+    }
+
+    resetPassword(data: any): Observable<any> {
+  return this.http.put(`${this.InstructorApiUrl}/reset-password`, data, {
+    headers: this.getHeaders()
+  }).pipe(
+    catchError(err => throwError(() => err))
+  );
+}
+
+// Add this method to your InstructorService
+
+/**
+ * Change instructor password while logged in
+ */
+changePassword(data: {
+    current_password: string;
+    new_password: string;
+    confirm_password: string;
+}): Observable<any> {
+    const token = localStorage.getItem('token');
+
+    if (!token) {
+        console.error('No token found! User might not be logged in.');
+        return throwError(() => new Error('No authentication token found'));
+    }
+
+    let headers = new HttpHeaders({
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+    });
+
+    // Transform to match API expectations
+    const payload = {
+        current_password: data.current_password,
+        new_password: data.new_password,
+        confirm_password: data.confirm_password
+    };
+
+    return this.http.post(`${this.InstructorApiUrl}/change-password`, payload, { headers }).pipe(
+        catchError(err => {
+            console.error('Change Password Error:', err);
+            return throwError(() => err);
+        })
+    );
+}
+
+
 }
