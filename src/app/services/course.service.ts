@@ -112,15 +112,15 @@ export class CourseService {
       .pipe(catchError((err) => throwError(() => err)));
   }
 
-  getGuardianCourses(search: string = '', perPage: number = 50): Observable<CourseApiResponse> {
-    let url = `${this.guardianApiUrl}?per_page=${perPage}`;
-    if (search) {
-      url += `&search=${search}`;
-    }
-    return this.http
-      .get<CourseApiResponse>(url, { headers: this.getHeaders() })
-      .pipe(catchError((err) => throwError(() => err)));
+getGuardianCourses(search: string = '', perPage: number = 50, page: number = 1): Observable<any> {
+  let url = `${this.guardianApiUrl}?per_page=${perPage}&page=${page}`;
+  if (search) {
+    url += `&search=${encodeURIComponent(search)}`;
   }
+  return this.http
+    .get<any>(url, { headers: this.getHeaders() })
+    .pipe(catchError((err) => throwError(() => err)));
+}
 
   /**
    * Fetches a single course detail for the Guardian.
@@ -264,6 +264,9 @@ getCheckedQuizDetail(attemptId: number): Observable<any> {
   checkStudentAssessmentCompleted(studentId: number, courseId: number): Observable<any> {
     return this.http.get(`${environment.StudentApiUrl}/check-assessment/${studentId}/${courseId}`, { headers: this.getHeaders() });
   }
+  checkGuardianStudentAssessmentCompleted(studentId: number, courseId: number): Observable<any> {
+  return this.http.get(`${environment.GuardianApiUrl}/check-assessment/${studentId}/${courseId}`, { headers: this.getHeaders() });
+}
 
   enrollStudentInCourse(courseId: number): Observable<any> {
     return this.http.post(`${environment.StudentApiUrl}/enroll-course`, { course_id: courseId }, { headers: this.getHeaders() });
@@ -272,4 +275,71 @@ getCheckedQuizDetail(attemptId: number): Observable<any> {
     getGuardianStudents(): Observable<any> {
       return this.http.get(`${environment.GuardianApiUrl}/students`, { headers: this.getHeaders() });
     }
+    reattemptQuiz(quizId: number): Observable<any> {
+  return this.http.post(
+    `${environment.StudentApiUrl}/quiz/${quizId}/reattempt`,
+    {},
+    { headers: this.getHeaders() }
+  );
+}
+
+// Student side - uses StudentApiUrl
+checkStudentExemption(studentId: number, courseId: number): Observable<any> {
+  return this.http.get(`${environment.StudentApiUrl}/check-exemption/${studentId}/${courseId}`, { headers: this.getHeaders() });
+}
+
+// Guardian side - uses GuardianApiUrl
+checkGuardianExemption(studentId: number, courseId: number): Observable<any> {
+  return this.http.get(`${environment.GuardianApiUrl}/check-exemption/${studentId}/${courseId}`, { headers: this.getHeaders() });
+}
+
+// =====================================================
+// PUBLIC COURSE API — registration page ke liye
+// Koi auth token nahi bhejta
+// =====================================================
+getPublicCourses(search: string = '', perPage: number = 200): Observable<CourseApiResponse> {
+  // ✅ NOTE: AdminApiUrl nahi, base StudentApiUrl ka root use kar rahe hain
+  // environment.StudentApiUrl = http://localhost:8000/api/student  → ye nahi chahiye
+  // environment.ApiUrl ya base chahiye jo /api tak resolve kare
+
+  const base = (environment as any).PublicApiUrl
+            || (environment as any).ApiUrl
+            || environment.StudentApiUrl.replace(/\/student\/?$/, '');   // fallback
+
+  let url = `${base}/courses?per_page=${perPage}`;
+  if (search) url += `&search=${encodeURIComponent(search)}`;
+
+  // ✅ NO getHeaders() — token attach nahi karte
+  return this.http
+    .get<CourseApiResponse>(url, {
+      headers: new HttpHeaders({
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        // ❌ no Authorization header
+      }),
+    })
+    .pipe(catchError((err) => throwError(() => err)));
+}
+
+// course.service.ts
+enrollStudentInCourseWithBatch(courseId: number, batchId: number): Observable<any> {
+  return this.http.post(
+    `${environment.StudentApiUrl}/enroll-course`,
+    { course_id: courseId, batch_id: batchId },
+    { headers: this.getHeaders() }
+  );
+}
+// course.service.ts
+getPublicCourseBatches(courseId: number): Observable<any> {
+  const base = (environment as any).ApiUrl
+            || environment.StudentApiUrl.replace(/\/student\/?$/, '');
+
+  return this.http.get<any>(`${base}/courses/${courseId}/batches`)
+    .pipe(catchError((err) => throwError(() => err)));
+}
+getPublicBatchSchedules(batchId: number): Observable<any> {
+  const base = (environment as any).ApiUrl
+            || environment.StudentApiUrl.replace(/\/student\/?$/, '');
+  return this.http.get<any>(`${base}/batches/${batchId}/schedule`);
+}
 }

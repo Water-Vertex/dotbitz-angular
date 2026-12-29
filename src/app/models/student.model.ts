@@ -41,8 +41,15 @@ export interface Guardian {
   relationship: 'parent' | 'legal_guardian' | 'sibling' | 'other';
 }
 
+export interface EnrollmentInput {
+  course_id: number;
+  batch_id: number;
+}
+
 export interface RegistrationRequest {
   student: Student;
-  student_details: StudentDetail[];
+  student_details?: StudentDetail[];
   guardian?: Guardian;
+  course_ids?: number[];
+  enrollments?: EnrollmentInput[];   // ✅ add
 }

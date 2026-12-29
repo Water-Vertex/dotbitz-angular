@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { InstructorService } from '../../../../../../services/instructor.service'; // Path confirm kar lein
+import { InstructorService } from '../../../../../../services/instructor.service';
 
 @Component({
   selector: 'app-password-reset',
@@ -12,9 +12,11 @@ import { InstructorService } from '../../../../../../services/instructor.service
   styleUrl: './password-reset.css',
 })
 export class InstructorPasswordReset {
+  currentPassword = '';
   newPassword = '';
   confirmPassword = '';
   loading = false;
+  showCurrentPassword = false;
   showNewPassword = false;
   showConfirmPassword = false;
   errors: any = {};
@@ -45,11 +47,18 @@ export class InstructorPasswordReset {
     this.router.navigate(['/instructor/profile']);
   }
 
-  onResetPassword(): void {
+  onChangePassword(): void {
     this.errors = {};
 
+    // Validate current password
+    if (!this.currentPassword) {
+      this.errors.currentPassword = 'Current password is required.';
+      return;
+    }
+
+    // Validate new password
     if (!this.newPassword) {
-      this.errors.newPassword = 'Password is required.';
+      this.errors.newPassword = 'New password is required.';
       return;
     }
 
@@ -58,8 +67,21 @@ export class InstructorPasswordReset {
       return;
     }
 
+    if (this.newPassword.length < 6) {
+      this.errors.newPassword = 'Password must be at least 6 characters.';
+      return;
+    }
+
+    // Check if new password is same as current
+    if (this.currentPassword === this.newPassword) {
+      this.errors.newPassword = 'New password cannot be the same as current password.';
+      return;
+    }
+
     this.loading = true;
-    this.instructorService.resetPassword({
+
+    this.instructorService.changePassword({
+      current_password: this.currentPassword,
       new_password: this.newPassword,
       confirm_password: this.confirmPassword
     }).subscribe({
@@ -70,7 +92,19 @@ export class InstructorPasswordReset {
       },
       error: (err) => {
         this.loading = false;
-        this.showToast(err?.error?.message || 'Server error occurred', 'error');
+
+        // Handle validation errors from API
+        if (err?.error?.errors) {
+          this.errors = err.error.errors;
+        } else if (err?.error?.message) {
+          if (err.error.message === 'Current password is incorrect') {
+            this.errors.currentPassword = 'Current password is incorrect.';
+          } else {
+            this.showToast(err.error.message, 'error');
+          }
+        } else {
+          this.showToast('Failed to update password. Please try again.', 'error');
+        }
       }
     });
   }

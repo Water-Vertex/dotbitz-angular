@@ -177,4 +177,44 @@ getInstructors(search: string = ''): Observable<any> {
     catchError(err => throwError(() => err))
   );
 }
+
+// Add this method to your InstructorService
+
+/**
+ * Change instructor password while logged in
+ */
+changePassword(data: {
+    current_password: string;
+    new_password: string;
+    confirm_password: string;
+}): Observable<any> {
+    const token = localStorage.getItem('token');
+
+    if (!token) {
+        console.error('No token found! User might not be logged in.');
+        return throwError(() => new Error('No authentication token found'));
+    }
+
+    let headers = new HttpHeaders({
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+    });
+
+    // Transform to match API expectations
+    const payload = {
+        current_password: data.current_password,
+        new_password: data.new_password,
+        confirm_password: data.confirm_password
+    };
+
+    return this.http.post(`${this.InstructorApiUrl}/change-password`, payload, { headers }).pipe(
+        catchError(err => {
+            console.error('Change Password Error:', err);
+            return throwError(() => err);
+        })
+    );
+}
+
+
 }

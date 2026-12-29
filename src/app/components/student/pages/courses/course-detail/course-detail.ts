@@ -132,58 +132,146 @@ export class StudentCourseDetail implements OnInit {
     }
   }
 
-  // Check if student has completed assessment
-  checkAssessmentCompletion(studentId: number): void {
-    this.courseService.checkStudentAssessmentCompleted(studentId, +this.id).subscribe({
-      next: (res: any) => {
-        console.log('API Response:', res);
+// checkAssessmentCompletion(studentId: number): void {
+//   // First check exemption (Student API)
+//   this.courseService.checkStudentExemption(studentId, +this.id).subscribe({
+//     next: (exemptionRes: any) => {
+//       if (exemptionRes.exempted) {
+//         this.isEligibleForEnrollment = true;
+//         this.alreadyEnrolled = false;
+//         this.showParentMessage = false;
+//         this.eligibilityChecked = true;
+//         this.cdr.detectChanges();
+//         return;
+//       }
+//       // Not exempted → normal assessment check
+//       this.courseService.checkStudentAssessmentCompleted(studentId, +this.id).subscribe({
+//         next: (res: any) => {
+//           if (res.already_enrolled) {
+//             this.alreadyEnrolled = true;
+//             this.isEligibleForEnrollment = false;
+//             this.enrollmentMessage = 'Already enrolled.';
+//           } else if (res.completed) {
+//             this.isEligibleForEnrollment = true;
+//             this.showParentMessage = false;
+//           } else {
+//             this.isEligibleForEnrollment = false;
+//             this.enrollmentMessage = 'Please complete assessment first.';
+//           }
+//           this.eligibilityChecked = true;
+//           this.cdr.detectChanges();
+//         },
+//         error: (err) => {
+//           if (err.status === 409) this.alreadyEnrolled = true;
+//           else this.enrollmentMessage = 'Error checking eligibility.';
+//           this.eligibilityChecked = true;
+//           this.cdr.detectChanges();
+//         }
+//       });
+//     },
+//     error: () => {
+//       // Fallback to normal assessment check
+//       this.courseService.checkStudentAssessmentCompleted(studentId, +this.id).subscribe;
+//     }
+//   });
+// }
 
-        // Check if already enrolled
-        if (res.already_enrolled) {
-          this.alreadyEnrolled = true;
-          this.isEligibleForEnrollment = false;
-          this.showParentMessage = true;
-          this.enrollmentMessage = 'You are already enrolled in this course.';
-          this.eligibilityChecked = true;
-          this.cdr.detectChanges();
-          return;
-        }
+checkAssessmentCompletion(studentId: number): void {
+  // First check exemption (Student API)
+  this.courseService.checkStudentExemption(studentId, +this.id).subscribe({
+    next: (exemptionRes: any) => {
+      console.log('Exemption Response:', exemptionRes);
 
-        this.alreadyEnrolled = false;
-
-        // Check if assessment is completed
-        if (res.completed) {
-          this.isEligibleForEnrollment = true;
-          this.showParentMessage = false;
-          this.enrollmentMessage = '';
-        } else {
-          this.isEligibleForEnrollment = false;
-          this.showParentMessage = true;
-          this.enrollmentMessage = 'Please complete the assessment before enrolling in this course.';
-        }
-
+      // Check if already enrolled (from exemption response)
+      if (exemptionRes.already_enrolled) {
+        this.alreadyEnrolled = true;
+        this.isEligibleForEnrollment = false;
+        this.showParentMessage = true;
+        this.enrollmentMessage = exemptionRes.message || 'You are already enrolled in this course.';
         this.eligibilityChecked = true;
         this.cdr.detectChanges();
-      },
-      error: (err) => {
-        console.error('Error checking assessment completion:', err);
+        return;
+      }
+
+      // Check if exempted
+      if (exemptionRes.exempted) {
+        this.isEligibleForEnrollment = true;
+        this.alreadyEnrolled = false;
+        this.showParentMessage = false;
+        this.enrollmentMessage = '';
+        this.eligibilityChecked = true;
+        this.cdr.detectChanges();
+        return;
+      }
+
+      // Not exempted → normal assessment check
+      this.checkAssessmentOnly(studentId);
+    },
+    error: (err) => {
+      console.error('Exemption check error:', err);
+
+      // Handle 409 - Already enrolled
+      if (err.status === 409) {
+        this.alreadyEnrolled = true;
+        this.isEligibleForEnrollment = false;
+        this.showParentMessage = true;
+        this.enrollmentMessage = err.error?.message || 'You are already enrolled in this course.';
+        this.eligibilityChecked = true;
+        this.cdr.detectChanges();
+        return;
+      }
+
+      // Other errors - fallback to assessment check
+      this.checkAssessmentOnly(studentId);
+    }
+  });
+}
+
+// Separate method for assessment check only
+checkAssessmentOnly(studentId: number): void {
+  this.courseService.checkStudentAssessmentCompleted(studentId, +this.id).subscribe({
+    next: (res: any) => {
+      console.log('Assessment Response:', res);
+
+      if (res.already_enrolled) {
+        this.alreadyEnrolled = true;
+        this.isEligibleForEnrollment = false;
+        this.showParentMessage = true;
+        this.enrollmentMessage = res.message || 'You are already enrolled in this course.';
+      } else if (res.completed) {
+        this.isEligibleForEnrollment = true;
+        this.alreadyEnrolled = false;
+        this.showParentMessage = false;
+        this.enrollmentMessage = '';
+      } else {
+        this.isEligibleForEnrollment = false;
+        this.alreadyEnrolled = false;
+        this.showParentMessage = true;
+        this.enrollmentMessage = 'Please complete the assessment before enrolling in this course.';
+      }
+
+      this.eligibilityChecked = true;
+      this.cdr.detectChanges();
+    },
+    error: (err) => {
+      console.error('Assessment check error:', err);
+
+      if (err.status === 409) {
+        this.alreadyEnrolled = true;
+        this.isEligibleForEnrollment = false;
+        this.showParentMessage = true;
+        this.enrollmentMessage = err.error?.message || 'You are already enrolled in this course.';
+      } else {
         this.alreadyEnrolled = false;
         this.isEligibleForEnrollment = false;
         this.showParentMessage = true;
-
-        if (err.status === 404) {
-          this.enrollmentMessage = 'No assessment found for this course. Please contact support.';
-        } else if (err.status === 409) {
-          this.alreadyEnrolled = true;
-          this.enrollmentMessage = 'You are already enrolled in this course.';
-        } else {
-          this.enrollmentMessage = 'Unable to verify eligibility. Please try again later.';
-        }
-
-        this.eligibilityChecked = true;
-        this.cdr.detectChanges();
+        this.enrollmentMessage = 'Unable to verify eligibility. Please try again later.';
       }
-    });
+
+      this.eligibilityChecked = true;
+      this.cdr.detectChanges();
+    }
+  });
 }
 
 // Optional: Add contact support method

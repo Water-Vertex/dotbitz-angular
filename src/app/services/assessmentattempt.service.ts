@@ -195,4 +195,10 @@ getGuestMyResults(): Observable<any> {
     })
   );
 }
+
+ addExemption(data: { student_id: number, course_id: number }): Observable<any> {
+  return this.http.post(`${environment.AdminApiUrl}/exemptions`, data, { headers: this.getHeaders() });
+}
+
+
 }

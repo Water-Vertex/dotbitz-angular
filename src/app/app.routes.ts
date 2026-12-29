@@ -3,7 +3,10 @@ import { Login } from './components/auth/login/login';
 import { AdminLayout } from './components/admin/layouts/admin-layout/admin-layout';
 import { Dashboard } from './components/admin/pages//dashboard/dashboard';
 import { authGuard } from './guards/auth-guard';
-import { permissionGuard } from './guards/permission-guard';  // ✅ ADD THIS LINE
+import { instructorAuthGuard } from './guards/instructor-auth-guard';
+import { guardianAuthGuard } from './guards/guardian-auth-guard';
+import { studentAuthGuard } from './guards/student-auth-guard';
+import { permissionGuard } from './guards/permission-guard';
 import { FaqList } from './components/admin/pages/faq/faq-list/faq-list';
 import { FaqAdd } from './components/admin/pages/faq/faq-add/faq-add';
 import { FaqEdit } from './components/admin/pages/faq/faq-edit/faq-edit';
@@ -132,16 +135,14 @@ import { StudentResult } from './components/guardian/pages/results/student-resul
 import { StudentClassScheduleList } from './components/student/pages/class-schedule/schedule-list/schedule-list';
 import { GuardianConfirmation } from './components/guardian/pages/payment/confirmation/confirmation';
 import { GuardianList } from './components/admin/pages/guardians/guardian-list/guardian-list';
-
 import { RolesPermissionsComponent } from './components/admin/pages/roles-permissions/roles-permissions';
 import { RoleList } from './components/admin/pages/roles/role-list/role-list';
 import { RoleAdd } from './components/admin/pages/roles/role-add/role-add';
 import { RoleEdit } from './components/admin/pages/roles/role-edit/role-edit';
-import {  StudentPasswordReset } from './components/student/pages/profile/password/password-reset/password-reset';
+import { StudentPasswordReset } from './components/student/pages/profile/password/password-reset/password-reset';
 import { GuardianPasswordReset } from './components/guardian/pages/profile/password/password-reset/password-reset';
 import { InstructorPasswordReset } from './components/instructor/pages/profile/password/password-reset/password-reset';
 import { AdminPasswordReset } from './components/admin/pages/profile/password/password-reset/password-reset';
-
 import { AdminBillList } from './components/admin/pages/bills/bill-list/bill-list';
 import { AdminBillDetail } from './components/admin/pages/bills/bill-details/bill-details';
 import { GuardianMyBills } from './components/guardian/pages/bills/my-bills/my-bills';
@@ -151,83 +152,94 @@ import { Setting } from './components/admin/pages/settings/setting/setting';
 import { SeoSetting } from './components/admin/pages/settings/seo-setting/seo-setting';
 import { SitemapComponent } from './components/admin/pages/settings/sitemap/sitemap';
 import { PreRegistrationComponent } from './components/admin/pages/registrations/pre-registration/pre-registration';
+import { ProgramaticSeoList } from './components/admin/pages/settings/programatic-seo/programatic-seo-list/programatic-seo-list';
+import { ProgramaticSeoEdit } from './components/admin/pages/settings/programatic-seo/programatic-seo-edit/programatic-seo-edit';
+import { BlogList } from './components/admin/pages/blogs/blog-list/blog-list';
+import { BlogAdd } from './components/admin/pages/blogs/blog-add/blog-add';
+import { BlogEdit } from './components/admin/pages/blogs/blog-edit/blog-edit';
+import { AdminEventList } from './components/admin/pages/events/event-list/event-list';
+import { AdminEventForm } from './components/admin/pages/events/event-add/event-add';
+import { StudentEventList } from './components/student/pages/events/event-list/event-list';
+import { InstructorEventList } from './components/instructor/pages/events/event-list/event-list';
+import { GuardianEventList } from './components/guardian/pages/events/event-list/event-list';
+import { ProgramaticSeoAdd } from './components/admin/pages/settings/programatic-seo/programatic-seo-add/programatic-seo-add';
+import { StudentSupportTickets } from './components/student/pages/tickets/ticket-add/ticket-add';
+import { GuardianSupportTickets } from './components/guardian/pages/tickets/ticket-add/ticket-add';
+import { AdminSupportTickets } from './components/admin/pages/tickets/ticket-list/ticket-list';
+import { AdminReviews } from './components/admin/pages/reviews/reviews-list/reviews-list';
+import { AppointmentList } from './components/admin/pages/appointments/appointment-list/appointment-list';
+import { StudentForgotPassword } from './components/auth/student-login/student-forget-password/student-forget-password';
+import { StudentResetPassword } from './components/auth/student-login/student-reset-password/student-reset-password';
+import { GuardianForgotPassword } from './components/auth/guardian-login/guardian-forgot-password/guardian-forgot-password';
+import { GuardianResetPassword } from './components/auth/guardian-login/guardian-reset-password/guardian-reset-password';
+import { InstructorForgotPassword } from './components/auth/instructor-login/instructor-forgot-password/instructor-forgot-password';
+import { InstructorResetPassword } from './components/auth/instructor-login/instructor-reset-password/instructor-reset-password';
+import { ForgotPassword } from './components/auth/login/forgot-password/forgot-password';
+import { ResetPassword } from './components/auth/login/reset-password/reset-password';
 
 export const routes: Routes = [
+  // ==================== ADMIN PUBLIC ====================
   { path: 'login', component: Login },
+  { path: 'admin/forgot-password', component: ForgotPassword },
+  { path: 'admin/reset-password', component: ResetPassword },
 
+  // ==================== ADMIN PROTECTED ====================
   {
     path: '',
     component: AdminLayout,
     canActivate: [authGuard],
     children: [
-
       { path: 'admin/logout', component: Logout },
       { path: 'admin/dashboard', component: Dashboard },
+      { path: 'admin/password-reset', component: AdminPasswordReset },
 
-// ✅ Add Password Reset Route here
-          { path: 'admin/password-reset', component: AdminPasswordReset },
-
-
-      // ✅ FAQ routes with permissions
       { path: 'admin/faq/list', component: FaqList, canActivate: [permissionGuard], data: { permission: 'view_faqs' } },
       { path: 'admin/faq/add', component: FaqAdd, canActivate: [permissionGuard], data: { permission: 'create_faqs' } },
       { path: 'admin/faq/edit/:id', component: FaqEdit, canActivate: [permissionGuard], data: { permission: 'edit_faqs' } },
 
-      // ✅ Instructor routes with permissions
       { path: 'admin/instructor/list', component: InstructorList, canActivate: [permissionGuard], data: { permission: 'view_instructors' } },
       { path: 'admin/instructor/add', component: InstructorAdd, canActivate: [permissionGuard], data: { permission: 'create_instructors' } },
       { path: 'admin/instructor/edit/:id', component: InstructorEdit, canActivate: [permissionGuard], data: { permission: 'edit_instructors' } },
 
-      // ✅ Course routes with permissions
       { path: 'admin/course/list', component: CourseList, canActivate: [permissionGuard], data: { permission: 'view_courses' } },
       { path: 'admin/course/add', component: CourseAdd, canActivate: [permissionGuard], data: { permission: 'create_courses' } },
       { path: 'admin/course/edit/:id', component: CourseEdit, canActivate: [permissionGuard], data: { permission: 'edit_courses' } },
 
-      // ✅ Assign Course routes
       { path: 'admin/course/assign-list', component: AssignCourseList, canActivate: [permissionGuard], data: { permission: 'view_courses' } },
       { path: 'admin/course/assign-add', component: AssignCourseAdd, canActivate: [permissionGuard], data: { permission: 'create_courses' } },
       { path: 'admin/course/assign-edit/:id', component: AssignCourseEdit, canActivate: [permissionGuard], data: { permission: 'edit_courses' } },
 
-      // ✅ Course Curriculum routes
       { path: 'admin/course/curriculum/list', component: CourseCurriculumList, canActivate: [permissionGuard], data: { permission: 'view_courses' } },
       { path: 'admin/course/curriculum/add', component: CourseCurriculumAdd, canActivate: [permissionGuard], data: { permission: 'create_courses' } },
       { path: 'admin/course/curriculum/edit/:id', component: CourseCurriculumEdit, canActivate: [permissionGuard], data: { permission: 'edit_courses' } },
 
-      // ✅ Policy routes with permissions
       { path: 'admin/policy/list', component: PolicyList, canActivate: [permissionGuard], data: { permission: 'view_policies' } },
       { path: 'admin/policy/add', component: PolicyAdd, canActivate: [permissionGuard], data: { permission: 'create_policies' } },
       { path: 'admin/policy/edit/:id', component: PolicyEdit, canActivate: [permissionGuard], data: { permission: 'edit_policies' } },
 
-      // ✅ Student routes with permissions
       { path: 'admin/student/list', component: StudentList, canActivate: [permissionGuard], data: { permission: 'view_students' } },
       { path: 'admin/student/add', component: StudentAdd, canActivate: [permissionGuard], data: { permission: 'create_students' } },
       { path: 'admin/student/edit/:id', component: StudentEdit, canActivate: [permissionGuard], data: { permission: 'edit_students' } },
 
-      // ✅ Guardian routes
       { path: 'admin/guardian/list', component: GuardianList, canActivate: [permissionGuard], data: { permission: 'view_guardians' } },
 
-      // ✅ Assignment routes
       { path: 'admin/assignment/list', component: AssignmentList, canActivate: [permissionGuard], data: { permission: 'view_assignments' } },
       { path: 'admin/assignment/add', component: AssignmentAdd, canActivate: [permissionGuard], data: { permission: 'create_assignments' } },
       { path: 'admin/assignment/edit/:id', component: AssignmentEdit, canActivate: [permissionGuard], data: { permission: 'edit_assignments' } },
       { path: 'admin/assignment/attempts', component: AdminAssignmentAttempts, canActivate: [permissionGuard], data: { permission: 'view_assignments' } },
 
-      // ✅ Coupon routes
       { path: 'admin/coupon/list', component: CouponList, canActivate: [permissionGuard], data: { permission: 'view_coupons' } },
       { path: 'admin/coupon/add', component: CouponAdd, canActivate: [permissionGuard], data: { permission: 'create_coupons' } },
       { path: 'admin/coupon/edit/:id', component: CouponEdit, canActivate: [permissionGuard], data: { permission: 'edit_coupons' } },
 
-      // ✅ MCQ routes
       { path: 'admin/mcqs/list', component: McqsList, canActivate: [permissionGuard], data: { permission: 'view_mcqs' } },
       { path: 'admin/mcqs/add', component: McqsAdd, canActivate: [permissionGuard], data: { permission: 'create_mcqs' } },
       { path: 'admin/mcqs/edit/:id', component: McqsEdit, canActivate: [permissionGuard], data: { permission: 'edit_mcqs' } },
 
-      // ✅ Quiz routes
       { path: 'admin/quiz/list', component: QuizList, canActivate: [permissionGuard], data: { permission: 'view_quizzes' } },
       { path: 'admin/quiz/add', component: QuizAdd, canActivate: [permissionGuard], data: { permission: 'create_quizzes' } },
       { path: 'admin/quiz/edit/:id', component: QuizEdit, canActivate: [permissionGuard], data: { permission: 'edit_quizzes' } },
 
-      // ✅ Assessment routes
       { path: 'admin/assessments/list', component: AssessmentList, canActivate: [permissionGuard], data: { permission: 'view_assessments' } },
       { path: 'admin/assessments/add', component: AssessmentAdd, canActivate: [permissionGuard], data: { permission: 'create_assessments' } },
       { path: 'admin/assessments/edit/:id', component: AssessmentEdit, canActivate: [permissionGuard], data: { permission: 'edit_assessments' } },
@@ -237,174 +249,188 @@ export const routes: Routes = [
       { path: 'admin/assessment/check/:id', component: AssessmentCheck, canActivate: [permissionGuard], data: { permission: 'edit_assessments' } },
       { path: 'admin/assessment/view/:id', component: AssessmentView, canActivate: [permissionGuard], data: { permission: 'view_assessments' } },
 
-      // ✅ Batch routes
       { path: 'admin/batches/list', component: BatchList, canActivate: [permissionGuard], data: { permission: 'view_batches' } },
       { path: 'admin/batches/add', component: BatchAdd, canActivate: [permissionGuard], data: { permission: 'create_batches' } },
       { path: 'admin/batches/edit/:id', component: BatchEdit, canActivate: [permissionGuard], data: { permission: 'edit_batches' } },
 
-      // ✅ Announcement routes
       { path: 'admin/announcement/list', component: AnnouncementList, canActivate: [permissionGuard], data: { permission: 'view_announcements' } },
       { path: 'admin/announcement/add', component: AnnouncementAdd, canActivate: [permissionGuard], data: { permission: 'create_announcements' } },
       { path: 'admin/announcement/edit/:id', component: AnnouncementEdit, canActivate: [permissionGuard], data: { permission: 'edit_announcements' } },
 
-      // ✅ Class Schedule routes
       { path: 'admin/class-schedule/list', component: AdminClassScheduleList, canActivate: [permissionGuard], data: { permission: 'view_class_schedules' } },
       { path: 'admin/class-schedule/add', component: AdminClassScheduleAdd, canActivate: [permissionGuard], data: { permission: 'create_class_schedules' } },
       { path: 'admin/class-schedule/edit/:id', component: AdminClassScheduleEdit, canActivate: [permissionGuard], data: { permission: 'edit_class_schedules' } },
 
-      // ✅ Quiz attempts
       { path: 'admin/quiz/attempts', component: AdminQuizAttempts, canActivate: [permissionGuard], data: { permission: 'view_quizzes' } },
       { path: 'admin/quiz/check/:attemptId', component: AdminQuizCheck, canActivate: [permissionGuard], data: { permission: 'edit_quizzes' } },
       { path: 'admin/quiz/view/:attemptId', component: AdminQuizView, canActivate: [permissionGuard], data: { permission: 'view_quizzes' } },
 
-      // ✅ Grade routes
       { path: 'admin/grade', component: AdminGrade, canActivate: [permissionGuard], data: { permission: 'view_reports' } },
-      // Roles routes
+
       { path: 'admin/roles/list', component: RoleList },
       { path: 'admin/roles/add', component: RoleAdd },
       { path: 'admin/roles/edit/:id', component: RoleEdit },
-      // ✅ ROLES & PERMISSIONS - SIRF ADMIN
       { path: 'admin/roles-permissions', component: RolesPermissionsComponent, canActivate: [permissionGuard], data: { permission: 'manage_roles' } },
 
-      { path: 'admin/bills',         component: AdminBillList },
+      { path: 'admin/bills', component: AdminBillList },
       { path: 'admin/bills/:orderId', component: AdminBillDetail },
 
       { path: 'admin/settings', component: Setting },
       { path: 'admin/seo-settings', component: SeoSetting },
       { path: 'admin/sitemap', component: SitemapComponent },
 
-      { path: 'admin/pre-registrations', component:PreRegistrationComponent},
+      { path: 'admin/pre-registrations', component: PreRegistrationComponent },
+
+      { path: 'admin/programatic-seo', component: ProgramaticSeoList },
+      { path: 'admin/programatic-seo/add', component: ProgramaticSeoAdd },
+      { path: 'admin/programatic-seo/edit/:id', component: ProgramaticSeoEdit },
+
+      { path: 'admin/blogs/list', component: BlogList },
+      { path: 'admin/blogs/add', component: BlogAdd },
+      { path: 'admin/blogs/edit/:id', component: BlogEdit },
+
+      { path: 'admin/event/list', component: AdminEventList },
+      { path: 'admin/event/add', component: AdminEventForm },
+      { path: 'admin/event/edit/:id', component: AdminEventForm },
+
+      { path: 'admin/support-tickets', component: AdminSupportTickets },
+      { path: 'admin/reviews', component: AdminReviews },
+      { path: 'admin/appointments', component: AppointmentList },
 
       { path: '', redirectTo: 'admin/dashboard', pathMatch: 'full' }
     ]
   },
 
-
-  // Guardian Routes
-
+  // ==================== GUARDIAN PUBLIC ====================
   { path: 'guardian/login', component: GuardianLogin },
+  { path: 'guardian/forgot-password', component: GuardianForgotPassword },
+  { path: 'guardian/reset-password', component: GuardianResetPassword },
+
+  // ==================== GUARDIAN PROTECTED ====================
   {
-    path: '',
+    path: 'guardian',
     component: GuardianLayout,
-    canActivate: [authGuard],
+    canActivate: [guardianAuthGuard],
     children: [
-      { path: 'guardian/logout', component: GuardianLogout },
-      { path: 'guardian/dashboard', component: GuardianDashboard },
-      { path: 'guardian/profile', component: ProfileShow },
-      { path: 'guardian/profile/edit', component: ProfileEdit },
-
-      { path: 'guardian/password-reset', component: GuardianPasswordReset },
-      { path: 'guardian/class-schedule', component: GuardianScheduleList },
-      { path: 'guardian/courses/list', component: GuardianCourseList },
-      { path: 'guardian/course/detail/:id', component: GuardianCourseDetail},
-      { path: 'guardian/checkout/:id', component: GuardianCheckout },
-      { path: 'guardian/my-courses', component: MyCoursesGuardian },
-      { path: 'guardian/course/:id', component: GuardianCourseDetails},
-      { path: 'guardian/student-assessments', component: GuardianAssessmentList },
-      { path: 'guardian/student-results', component: StudentResult },
-      { path: 'guardian/payment/confirmation',  component: GuardianConfirmation  },
-      { path: 'guardian/class-schedule', component: GuardianScheduleList },
-
-      { path: 'guardian/my-bills',   component: GuardianMyBills },
-
-      { path: '', redirectTo: 'guardian/dashboard', pathMatch: 'full' },
-    ],
-  },
-
-  // Student Routes
-  { path: 'student/login', component: StudentLogin },
-
-  {
-    path: '',
-    canActivate: [authGuard],
-    component: StudentDashboardLayout, // layout wrapper
-    children: [
-      { path: 'student/logout', component: StudentLogout },
-      { path: 'student/profile', component: StudentProfile },
-      { path: 'student/profile/edit', component: StudentProfileEdit },
-      { path: 'student/dashboard', component: StudentDashboard },
-      { path: 'student/courses/list', component: StudentCourseList },
-      { path: 'student/course/detail/:id', component: StudentCourseDetail},
-      { path: 'student/checkout/:courseId', component: StudentCheckout },
-      { path: 'student/my-courses', component: MyCourses },
-      { path: 'student/class-schedule', component: StudentClassScheduleList },
-      { path: 'student/assignments/:courseId', component: AssignmentList },
-      { path: 'student/course/:courseId', component: MyCourseDetail },
-      { path: 'student/payment/confirmation', component: Confirmation },
-      { path: 'student/payment/cancellation', component: Cancellation },
-      { path: 'student/quiz/:quizId', component: MyQuiz },
-      { path: 'student/my-assessments', component: StudentAssessmentList },
-      { path: 'student/assessment/attempt/:assignAssessmentId', component: AttemptAssessment },
-      { path: 'student/assessment/view/:id', component: StudentAssessmentView },
-      { path: 'student/assessment-result', component: StudentAssessmentResult },
-      { path: 'student/my-results', component: MyResult },
-
-  { path: 'student/reset-password', component: StudentPasswordReset,},
-      { path: 'student/my-bills',    component: StudentMyBills }
-
+      { path: 'logout', component: GuardianLogout },
+      { path: 'dashboard', component: GuardianDashboard },
+      { path: 'profile', component: ProfileShow },
+      { path: 'profile/edit', component: ProfileEdit },
+      { path: 'password-reset', component: GuardianPasswordReset },
+      { path: 'class-schedule', component: GuardianScheduleList },
+      { path: 'courses/list', component: GuardianCourseList },
+      { path: 'course/detail/:id', component: GuardianCourseDetail },
+      { path: 'checkout/:id', component: GuardianCheckout },
+      { path: 'my-courses', component: MyCoursesGuardian },
+      { path: 'course/:id', component: GuardianCourseDetails },
+      { path: 'student-assessments', component: GuardianAssessmentList },
+      { path: 'student-results', component: StudentResult },
+      { path: 'payment/confirmation', component: GuardianConfirmation },
+      { path: 'my-bills', component: GuardianMyBills },
+      { path: 'event/list', component: GuardianEventList },
+      { path: 'support', component: GuardianSupportTickets },
+      { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
     ]
   },
 
+  // ==================== STUDENT PUBLIC (NO GUARD) ====================
+  { path: 'student/login', component: StudentLogin },
+  { path: 'student/forgot-password', component: StudentForgotPassword },
+  { path: 'student/reset-password', component: StudentResetPassword },
+
   {
-    path: '',
+    path: 'student',
     component: StudentLayout,
     children: [
-      { path: 'student/registration', component: StudentRegistration },
+      { path: 'registration', component: StudentRegistration }
     ]
   },
 
-    // Instructor Routes
-  { path: 'instructor/login', component: InstructorLogin },
+  // ==================== STUDENT PROTECTED (GUARDED) ====================
   {
-    path: '',
-    canActivate: [authGuard],
-    component: InstructorLayout, // layout wrapper
+    path: 'student',
+    canActivate: [studentAuthGuard],
+    component: StudentDashboardLayout,
     children: [
-      { path: 'instructor/logout', component: InstructorLogout },
-      { path: 'instructor/dashboard', component: InstructorDashboard },
-      { path: 'instructor/students/list', component: InstructorStudentList },
-      { path: 'instructor/batches/list', component: InstructorBatchList },
-      { path: 'instructor/profile', component: InstructorProfile },
-      { path: 'instructor/profile/edit', component: InstructorProfileEdit },
-      { path: 'instructor/courses/list', component: InstructorCourseList },
-      { path: 'instructor/course/detail/:id', component: InstructorCourseDetail},
-      { path: 'instructor/class-schedule/list', component: ClassScheduleList },
-      { path: 'instructor/class-schedule/add', component: ClassScheduleAdd },
-      { path: 'instructor/class-schedule/edit/:id', component: ClassScheduleEdit },
-      { path: 'instructor/announcement/list', component: InstructorAnnouncementList },
-      { path: 'instructor/announcement/add', component: InstructorAnnouncementAdd },
-      { path: 'instructor/announcement/edit/:id', component: InstructorAnnouncementEdit },
-      { path: 'instructor/mcqs/list', component: InstructorMcqsList },
-      { path: 'instructor/mcqs/add', component: InstructorMcqsAdd },
-      { path: 'instructor/mcqs/edit/:id', component: InstructorMcqsEdit },
-      // Quiz routes
-      { path: 'instructor/quiz/list', component: InstructorQuizList },
-      { path: 'instructor/quiz/add', component: InstructorQuizAdd },
-      { path: 'instructor/quiz/edit/:id', component: InstructorQuizEdit },
-
-      { path: 'instructor/assignment/list', component: InstructorAssignmentList },
-      { path: 'instructor/assignment/add', component: InstructorAssignmentAdd },
-      { path: 'instructor/assignment/edit/:id', component: InstructorAssignmentEdit },
-
-      { path: 'instructor/quiz/attempts', component: InstructorQuizAttempts },
-      { path: 'instructor/quiz/check/:attemptId', component: InstructorQuizCheck },
-      { path: 'instructor/quiz/view/:attemptId', component: InstructorQuizView },
-      { path: 'instructor/assignment/attempts', component: InstructorAssignmentAttempts },
-
-      { path: 'instructor/grade', component: InstructorGrade   },
-      { path: 'instructor/password-reset', component: InstructorPasswordReset },
-
-
+      { path: 'logout', component: StudentLogout },
+      { path: 'profile', component: StudentProfile },
+      { path: 'profile/edit', component: StudentProfileEdit },
+      { path: 'dashboard', component: StudentDashboard },
+      { path: 'courses/list', component: StudentCourseList },
+      { path: 'course/detail/:id', component: StudentCourseDetail },
+      { path: 'checkout/:courseId', component: StudentCheckout },
+      { path: 'my-courses', component: MyCourses },
+      { path: 'class-schedule', component: StudentClassScheduleList },
+      { path: 'assignments/:courseId', component: AssignmentList },
+      { path: 'course/:courseId', component: MyCourseDetail },
+      { path: 'payment/confirmation', component: Confirmation },
+      { path: 'payment/cancellation', component: Cancellation },
+      { path: 'quiz/:quizId', component: MyQuiz },
+      { path: 'my-assessments', component: StudentAssessmentList },
+      { path: 'assessment/attempt/:assignAssessmentId', component: AttemptAssessment },
+      { path: 'assessment/view/:id', component: StudentAssessmentView },
+      { path: 'assessment-result', component: StudentAssessmentResult },
+      { path: 'my-results', component: MyResult },
+      { path: 'event/list', component: StudentEventList },
+      { path: 'support', component: StudentSupportTickets },
+      { path: 'password-reset', component: StudentPasswordReset },
+      { path: 'my-bills', component: StudentMyBills }
     ]
   },
-  {path: 'guest',component: GuestLayout,
-      children: [
-      {path: 'guest-assessments', component: GuestAssessmentList },
-      { path: 'assessment/attempt/:assignAssessmentId', component: GuestAssessmentAttempt },
-      {path: 'assessment/attempt/:assignAssessmentId',component: GuestAssessmentAttempt },
-      { path: 'assessment/view/:id', component: GuestAssessmentView },
-        { path: 'assessment-result', component: GuestAssessmentResult },
 
+  // ==================== INSTRUCTOR PUBLIC ====================
+  { path: 'instructor/login', component: InstructorLogin },
+  { path: 'instructor/forgot-password', component: InstructorForgotPassword },
+  { path: 'instructor/reset-password', component: InstructorResetPassword },
+
+  // ==================== INSTRUCTOR PROTECTED ====================
+  {
+    path: 'instructor',
+    canActivate: [instructorAuthGuard],
+    component: InstructorLayout,
+    children: [
+      { path: 'logout', component: InstructorLogout },
+      { path: 'dashboard', component: InstructorDashboard },
+      { path: 'students/list', component: InstructorStudentList },
+      { path: 'batches/list', component: InstructorBatchList },
+      { path: 'profile', component: InstructorProfile },
+      { path: 'profile/edit', component: InstructorProfileEdit },
+      { path: 'courses/list', component: InstructorCourseList },
+      { path: 'course/detail/:id', component: InstructorCourseDetail },
+      { path: 'class-schedule/list', component: ClassScheduleList },
+      { path: 'class-schedule/add', component: ClassScheduleAdd },
+      { path: 'class-schedule/edit/:id', component: ClassScheduleEdit },
+      { path: 'announcement/list', component: InstructorAnnouncementList },
+      { path: 'announcement/add', component: InstructorAnnouncementAdd },
+      { path: 'announcement/edit/:id', component: InstructorAnnouncementEdit },
+      { path: 'mcqs/list', component: InstructorMcqsList },
+      { path: 'mcqs/add', component: InstructorMcqsAdd },
+      { path: 'mcqs/edit/:id', component: InstructorMcqsEdit },
+      { path: 'quiz/list', component: InstructorQuizList },
+      { path: 'quiz/add', component: InstructorQuizAdd },
+      { path: 'quiz/edit/:id', component: InstructorQuizEdit },
+      { path: 'assignment/list', component: InstructorAssignmentList },
+      { path: 'assignment/add', component: InstructorAssignmentAdd },
+      { path: 'assignment/edit/:id', component: InstructorAssignmentEdit },
+      { path: 'quiz/attempts', component: InstructorQuizAttempts },
+      { path: 'quiz/check/:attemptId', component: InstructorQuizCheck },
+      { path: 'quiz/view/:attemptId', component: InstructorQuizView },
+      { path: 'assignment/attempts', component: InstructorAssignmentAttempts },
+      { path: 'grade', component: InstructorGrade },
+      { path: 'password-reset', component: InstructorPasswordReset },
+      { path: 'event/list', component: InstructorEventList }
+    ]
+  },
+
+  // ==================== GUEST ====================
+  {
+    path: 'guest',
+    component: GuestLayout,
+    children: [
+      { path: 'guest-assessments', component: GuestAssessmentList },
+      { path: 'assessment/attempt/:assignAssessmentId', component: GuestAssessmentAttempt },
+      { path: 'assessment/view/:id', component: GuestAssessmentView },
+      { path: 'assessment-result', component: GuestAssessmentResult },
       { path: '', redirectTo: 'guest-assessments', pathMatch: 'full' }
     ]
   },

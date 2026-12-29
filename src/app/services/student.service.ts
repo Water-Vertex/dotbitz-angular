@@ -1,9 +1,9 @@
 
 // services/student.service.ts
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
-import { catchError,tap } from 'rxjs/operators';
+import { catchError,tap, timeout } from 'rxjs/operators';
 import { RegistrationRequest, Student, StudentDetail, Guardian } from '../models/student.model';
 import { environment } from '../../environments/environment';
 
@@ -31,8 +31,46 @@ export class StudentService {
 
   // ---------------- Public ----------------
   registerStudent(data: RegistrationRequest): Observable<any> {
-    return this.http.post(`${this.StudentApiUrl}/register`, data).pipe(
-      catchError(err => throwError(() => err))
+    console.log('📤 Sending registration request:', data);
+
+    return this.http.post(`${this.StudentApiUrl}/register`, data, {
+      // Add timeout to prevent hanging requests
+      timeout: 30000 // 30 seconds timeout
+    }).pipe(
+      timeout(30000),
+      tap(response => {
+        console.log('✅ Registration response received:', response);
+      }),
+      catchError((error: HttpErrorResponse) => {
+        console.error('❌ Registration error details:', {
+          status: error.status,
+          statusText: error.statusText,
+          error: error.error,
+          message: error.message
+        });
+
+        // Parse error message for better user feedback
+        let errorMessage = 'Registration failed. Please try again.';
+        if (error.error) {
+          if (typeof error.error === 'string') {
+            errorMessage = error.error;
+          } else if (error.error.message) {
+            errorMessage = error.error.message;
+          } else if (error.error.errors) {
+            // Handle validation errors
+            const firstError = Object.values(error.error.errors)[0];
+            if (Array.isArray(firstError)) {
+              errorMessage = firstError[0];
+            }
+          }
+        }
+
+        return throwError(() => ({
+          status: error.status,
+          message: errorMessage,
+          details: error.error
+        }));
+      })
     );
   }
 
@@ -135,11 +173,48 @@ getInstructorStudents(search: string = ''): Observable<{ data: Student[] }> {
   }
 
 resetPassword(data: { new_password: string; confirm_password: string }): Observable<any> {
-  return this.http.post(`${this.StudentApiUrl}/reset-password`, data, { 
-    headers: this.getHeaders() 
+  return this.http.post(`${this.StudentApiUrl}/reset-password`, data, {
+    headers: this.getHeaders()
   }).pipe(
     catchError(err => throwError(() => err))
   );
+}
+// Add this method to your StudentService
+
+/**
+ * Change student password while logged in
+ */
+changePassword(data: {
+    current_password: string;
+    new_password: string;
+    confirm_password: string;
+}): Observable<any> {
+    const token = localStorage.getItem('token');
+
+    if (!token) {
+        console.error('No token found! User might not be logged in.');
+        return throwError(() => new Error('No authentication token found'));
+    }
+
+    let headers = new HttpHeaders({
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+    });
+
+    // Transform to match API expectations
+    const payload = {
+        current_password: data.current_password,
+        new_password: data.new_password,
+        confirm_password: data.confirm_password
+    };
+
+    return this.http.post(`${this.StudentApiUrl}/change-password`, payload, { headers }).pipe(
+        catchError(err => {
+            console.error('Change Password Error:', err);
+            return throwError(() => err);
+        })
+    );
 }
 
 }

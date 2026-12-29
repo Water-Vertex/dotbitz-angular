@@ -213,7 +213,7 @@
                       <p class="text-xs text-gray-500">Assignment File</p>
                       <p class="text-sm font-medium">
                         <a *ngIf="assignment.assignment_file"
-                           [href]="'/assets/assignments/' + assignment.assignment_file"
+                           [href]="'https://dotbitz.com/public/assets/assignments/' + assignment.assignment_file"
                            target="_blank"
                            class="text-orange-600 hover:text-orange-700">
                           Download
@@ -238,7 +238,7 @@
               <!-- Actions -->
               <div class="flex gap-1 ml-4">
 
-                <a 
+                <a
                  *ngIf="can('edit_assignments')"
                 [routerLink]="['/admin/assignment/edit', assignment?.id]" class="px-3 py-1 bg-orange-100 text-orange-700 rounded hover:bg-orange-200 text-xs font-medium">Edit</a>
                 <button     *ngIf="can('delete_assignments')"  (click)="deleteAssignment(assignment.id!)" class="px-3 py-1 bg-red-100 text-red-700 rounded hover:bg-red-200 text-xs font-medium">Delete</button>

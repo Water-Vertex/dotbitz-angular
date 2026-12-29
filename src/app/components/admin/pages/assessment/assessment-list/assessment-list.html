@@ -1,25 +1,27 @@
 <div class="container mx-auto px-4 py-8">
-  <!-- Header -->
-  <div class="bg-white rounded-lg border border-gray-200 p-6 mb-6 flex justify-between items-center">
+  <!-- Header - fixed for small screens -->
+  <div class="bg-white rounded-lg border border-gray-200 p-4 sm:p-6 mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shadow-sm">
     <div>
-      <h1 class="text-2xl font-bold text-gray-900">Assessment Management</h1>
-      <p class="text-gray-600 mt-1">Manage assessments and questions</p>
+      <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Assessment Management</h1>
+      <p class="text-gray-600 mt-1 text-sm sm:text-base">Manage assessments and questions</p>
     </div>
-    <div class="flex space-x-2">
+    <!-- Buttons: stack on mobile, row on larger screens -->
+    <div class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
       <button
-       *ngIf="can('view_assessments')"
+        *ngIf="can('view_assessments')"
         (click)="refreshData()"
         [disabled]="isLoading"
-        class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+        class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 w-full sm:w-auto"
       >
-        <i class="fas fa-sync-alt mr-2" [class.animate-spin]="isLoading"></i>
+        <i class="fas fa-sync-alt" [class.animate-spin]="isLoading"></i>
         {{ isLoading ? 'Refreshing...' : 'Refresh' }}
       </button>
-      <a   *ngIf="can('create_assessments')"
+      <a
+        *ngIf="can('create_assessments')"
         routerLink="/admin/assessments/add"
-        class="px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700 text-sm font-medium"
+        class="px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700 text-sm font-medium flex items-center justify-center gap-2 w-full sm:w-auto"
       >
-        <i class="fas fa-plus mr-2"></i> Add Assessment
+        <i class="fas fa-plus"></i> Add Assessment
       </a>
     </div>
   </div>
@@ -31,7 +33,7 @@
   </div>
 
   <!-- Search -->
-  <div *ngIf="!isLoading" class="bg-white rounded-lg border border-gray-200 p-6 mb-6">
+  <div *ngIf="!isLoading" class="bg-white rounded-lg border border-gray-200 p-4 sm:p-6 mb-6">
     <div class="flex items-center bg-gray-100 rounded-lg px-3 py-2 w-full">
       <i class="fas fa-search text-gray-400 mr-2"></i>
       <input
@@ -50,7 +52,8 @@
     </div>
     <h3 class="text-lg font-medium text-gray-900 mb-2">No Assessments Found</h3>
     <p class="text-gray-600 mb-4">Start by adding your first assessment</p>
-    <a   *ngIf="can('create_assessments')"
+    <a
+      *ngIf="can('create_assessments')"
       routerLink="/admin/assessments/add"
       class="inline-flex items-center px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700 text-sm font-medium"
     >
@@ -58,96 +61,43 @@
     </a>
   </div>
 
-  <!-- Table -->
+  <!-- Table with horizontal scroll on all screens -->
   <div *ngIf="!isLoading && assessments.length > 0" class="bg-white rounded-lg border border-gray-200 overflow-hidden">
-
-    <!-- Mobile Card View -->
-    <div class="md:hidden divide-y divide-gray-200">
-      <div *ngFor="let assessment of assessments; trackBy: trackById" class="p-4 hover:bg-gray-50">
-        <div class="flex justify-between items-start mb-3">
-          <span class="text-sm font-medium text-gray-900">#{{ assessment.id }}</span>
-          <div class="flex space-x-2">
-           <a
-    *ngIf="can('edit_assessments')"
-    [routerLink]="['/admin/assessments/edit', assessment.id]"
-    class="px-3 py-1 bg-orange-100 text-orange-700 rounded hover:bg-orange-200 text-xs font-medium transition-colors"
-  >
-    Edit
-  </a>
-  
-  <!-- Delete Button - Sirf delete_assessments permission ho to dikhe -->
-  <button
-    *ngIf="can('delete_assessments')"
-    (click)="deleteAssessment(assessment.id)"
-    class="px-3 py-1 bg-red-100 text-red-700 rounded hover:bg-red-200 text-xs font-medium transition-colors"
-  >
-    Delete
-  </button>
-          </div>
-        </div>
-
-        <div class="space-y-2">
-          <div>
-            <h4 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Assessment Title</h4>
-            <p class="text-sm font-medium text-gray-900">{{ assessment.assessment_title }}</p>
-          </div>
-
-          <div>
-            <h4 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Course</h4>
-            <p class="text-sm text-gray-600">{{ assessment.course?.course_name || 'N/A' }}</p>
-          </div>
-
-          <div *ngIf="assessment.total_marks">
-            <h4 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Total Marks</h4>
-            <p class="text-sm text-gray-600">{{ assessment.total_marks }}</p>
-          </div>
-
-          <div *ngIf="assessment.due_date">
-            <h4 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Due Date</h4>
-            <p class="text-sm text-gray-600">{{ assessment.due_date | date }}</p>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Desktop Table View -->
-    <div class="hidden md:block overflow-x-auto">
-      <table class="w-full">
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[700px]">
         <thead class="bg-gray-50">
           <tr>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Assessment Title</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Course</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total Marks</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Due Date</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+            <th class="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
+            <th class="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Assessment Title</th>
+            <th class="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Course</th>
+            <th class="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total Marks</th>
+            <th class="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Due Date</th>
+            <th class="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-200">
           <tr *ngFor="let assessment of assessments; trackBy: trackById" class="hover:bg-gray-50">
-            <td class="px-6 py-4 text-sm text-gray-900">{{ assessment.id }}</td>
-            <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ assessment.assessment_title }}</td>
-            <td class="px-6 py-4 text-sm text-gray-600">{{ assessment.course?.course_name || 'N/A' }}</td>
-            <td class="px-6 py-4 text-sm text-gray-600">{{ assessment.total_marks || '-' }}</td>
-            <td class="px-6 py-4 text-sm text-gray-600">{{ assessment.due_date | date }}</td>
-            <td class="px-6 py-4 text-sm whitespace-nowrap">
+            <td class="px-3 sm:px-6 py-3 sm:py-4 text-sm text-gray-900">{{ assessment.id }}</td>
+            <td class="px-3 sm:px-6 py-3 sm:py-4 text-sm font-medium text-gray-900">{{ assessment.assessment_title }}</td>
+            <td class="px-3 sm:px-6 py-3 sm:py-4 text-sm text-gray-600">{{ assessment.course?.course_name || 'N/A' }}</td>
+            <td class="px-3 sm:px-6 py-3 sm:py-4 text-sm text-gray-600">{{ assessment.total_marks || '-' }}</td>
+            <td class="px-3 sm:px-6 py-3 sm:py-4 text-sm text-gray-600">{{ assessment.due_date | date }}</td>
+            <td class="px-3 sm:px-6 py-3 sm:py-4 text-sm whitespace-nowrap">
               <div class="flex space-x-2">
-               <a
-    *ngIf="can('edit_assessments')"
-    [routerLink]="['/admin/assessments/edit', assessment.id]"
-    class="px-3 py-1 bg-orange-100 text-orange-700 rounded hover:bg-orange-200 text-xs font-medium transition-colors"
-  >
-    Edit
-  </a>
-  
-  <!-- Delete Button - Sirf delete_assessments permission ho to dikhe -->
-  <button
-    *ngIf="can('delete_assessments')"
-    (click)="deleteAssessment(assessment.id)"
-    class="px-3 py-1 bg-red-100 text-red-700 rounded hover:bg-red-200 text-xs font-medium transition-colors"
-  >
-    Delete
-  </button>
+                <a
+                  *ngIf="can('edit_assessments')"
+                  [routerLink]="['/admin/assessments/edit', assessment.id]"
+                  class="px-3 py-1 bg-orange-100 text-orange-700 rounded hover:bg-orange-200 text-xs font-medium transition-colors"
+                >
+                  Edit
+                </a>
+                <button
+                  *ngIf="can('delete_assessments')"
+                  (click)="deleteAssessment(assessment.id)"
+                  class="px-3 py-1 bg-red-100 text-red-700 rounded hover:bg-red-200 text-xs font-medium transition-colors"
+                >
+                  Delete
+                </button>
               </div>
             </td>
           </tr>

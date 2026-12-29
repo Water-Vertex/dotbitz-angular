@@ -10,7 +10,7 @@ import { AuthService } from '../../../../../services/auth.service';
 @Component({
   selector: 'app-pre-registration',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule],
   templateUrl: './pre-registration.html',
   styleUrls: ['./pre-registration.css']
 })

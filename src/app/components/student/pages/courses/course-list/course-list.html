@@ -152,26 +152,31 @@
           </div>
 
           <!-- Price & CTA -->
-          <div class="flex items-center justify-between pt-3 border-t border-gray-100">
-            <div>
-              <span *ngIf="course.course_fee" class="font-bold text-gray-900">
-                  ${{ course.course_fee }}
-              </span>
-              <span *ngIf="course.discounted_fee" class="font-medium text-green-600 text-sm">
-                  ${{ course.discounted_fee }}
-              </span>
-            </div>
+<div class="pt-3 border-t border-gray-100">
+  <!-- Price - First Line -->
+  <div class="flex items-center gap-2 mb-2">
+    <span *ngIf="course.course_fee" class="font-bold text-gray-900 text-sm line-through">
+      ${{ course.course_fee }}
+    </span>
+    <span *ngIf="course.discounted_fee" class="font-medium text-green-600 text-lg ">
+      ${{ course.discounted_fee }}
+    </span>
+    <span *ngIf="!course.course_fee && !course.discounted_fee" class="font-medium text-gray-600 text-lg">
+      Free
+    </span>
+  </div>
 
-            <a
-              [routerLink]="['/student/course/detail', course.id]"
-              class="inline-flex items-center gap-1 text-sm font-semibold text-[#073a89] hover:text-[#052b63] transition-colors"
-            >
-              View course
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
-              </svg>
-            </a>
-          </div>
+  <!-- View Course Button - Second Line -->
+  <a
+    [routerLink]="['/student/course/detail', course.id]"
+    class="inline-flex items-center justify-center w-full gap-2 px-4 py-2 text-sm font-semibold text-white bg-[#073a89] hover:bg-[#052b63] rounded-md transition-colors"
+  >
+    View course
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+    </svg>
+  </a>
+</div>
         </div>
       </div>
     </div>

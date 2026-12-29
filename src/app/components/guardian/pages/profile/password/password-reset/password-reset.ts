@@ -1,23 +1,25 @@
 import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common'; // Yeh import hai
-import { FormsModule } from '@angular/forms'; // Yeh bhi import hai
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { GuardianService } from '../../../../../../services/guardian.service';
 
 @Component({
   selector: 'app-password-reset',
-  standalone: true, 
+  standalone: true,
   imports: [
-    CommonModule, 
-    FormsModule  
+    CommonModule,
+    FormsModule
   ],
   templateUrl: './password-reset.html',
   styleUrl: './password-reset.css',
 })
 export class GuardianPasswordReset {
+  currentPassword = '';
   newPassword = '';
   confirmPassword = '';
   loading = false;
+  showCurrentPassword = false;
   showNewPassword = false;
   showConfirmPassword = false;
   errors: any = {};
@@ -48,9 +50,16 @@ export class GuardianPasswordReset {
     this.router.navigate(['/guardian/dashboard']);
   }
 
-  onResetPassword(): void {
+  onChangePassword(): void {
     this.errors = {}; // Reset errors before validation
 
+    // Validate current password
+    if (!this.currentPassword) {
+      this.errors.currentPassword = 'Current password is required.';
+      return;
+    }
+
+    // Validate new password
     if (this.newPassword !== this.confirmPassword) {
       this.errors.confirmPassword = 'Passwords do not match.';
       return;
@@ -61,8 +70,16 @@ export class GuardianPasswordReset {
       return;
     }
 
+    // Check if new password is same as current
+    if (this.currentPassword === this.newPassword) {
+      this.errors.newPassword = 'New password cannot be the same as current password.';
+      return;
+    }
+
     this.loading = true;
-    this.guardianService.resetPassword({
+
+    this.guardianService.changePassword({
+      current_password: this.currentPassword,
       new_password: this.newPassword,
       confirm_password: this.confirmPassword
     }).subscribe({
@@ -73,7 +90,19 @@ export class GuardianPasswordReset {
       },
       error: (err) => {
         this.loading = false;
-        this.showToast(err?.error?.message || 'Update failed', 'error');
+
+        // Handle validation errors from API
+        if (err?.error?.errors) {
+          this.errors = err.error.errors;
+        } else if (err?.error?.message) {
+          if (err.error.message === 'Current password is incorrect') {
+            this.errors.currentPassword = 'Current password is incorrect.';
+          } else {
+            this.showToast(err.error.message, 'error');
+          }
+        } else {
+          this.showToast('Failed to update password. Please try again.', 'error');
+        }
       }
     });
   }

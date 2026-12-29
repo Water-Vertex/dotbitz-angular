@@ -20,6 +20,9 @@ export class GuardianCourseList implements OnInit, OnDestroy {
   selectedLevel = '';
   isLoading = false;
   levels: string[] = [];
+  currentPage = 1;
+  totalPages = 0;
+  perPage = 50;
 
   private searchSubject = new Subject<string>();
   private destroy$ = new Subject<void>();
@@ -34,65 +37,115 @@ export class GuardianCourseList implements OnInit, OnDestroy {
 
     this.searchSubject
       .pipe(debounceTime(400), distinctUntilChanged(), takeUntil(this.destroy$))
-      .subscribe(() => this.applyFilters());
+      .subscribe(() => this.loadCourses()); // Reload with search
   }
 
   loadCourses(): void {
     this.isLoading = true;
 
-    this.courseService.getGuardianCourses('', 50).subscribe({
+    this.courseService.getGuardianCourses(this.searchTerm, this.perPage).subscribe({
       next: (res: any) => {
         let rawData: Course[] = [];
+        let total = 0;
 
-        // Normalize backend response
-        if (res?.data) {
-          rawData = Array.isArray(res.data.data)
-            ? res.data.data
-            : Array.isArray(res.data)
-              ? res.data
-              : [];
-        } else if (Array.isArray(res)) {
-          rawData = res;
+        console.log('📦 Full API Response:', res);
+
+        // STANDARD LARAVEL PAGINATION HANDLING
+        if (res && typeof res === 'object') {
+          // Check if it's a pagination response with 'data' property
+          if (res.data && Array.isArray(res.data)) {
+            rawData = res.data;
+            total = res.total || res.data.length;
+
+            // Extract pagination meta if available
+            if (res.current_page) {
+              this.currentPage = res.current_page;
+              this.totalPages = res.last_page || 1;
+              this.perPage = res.per_page || 50;
+            }
+          }
+          // Check if it's wrapped in another data layer
+          else if (res.data && res.data.data && Array.isArray(res.data.data)) {
+            rawData = res.data.data;
+            total = res.data.total || res.data.data.length;
+
+            if (res.data.current_page) {
+              this.currentPage = res.data.current_page;
+              this.totalPages = res.data.last_page || 1;
+            }
+          }
+          // Direct array response
+          else if (Array.isArray(res)) {
+            rawData = res;
+            total = res.length;
+          }
         }
 
-        this.courses = rawData;
+        console.log(`📊 Loaded ${rawData.length} courses out of ${total} total`);
+
+        // Process courses
+        this.courses = rawData.map((course: any) => ({
+          ...course,
+          // Ensure thumbnail path is correct
+          thumbnail_image: this.getImageUrl(course.thumbnail_image),
+          // Parse instructor if it's a string
+          instructor: typeof course.instructor === 'string'
+            ? JSON.parse(course.instructor)
+            : course.instructor
+        }));
+
+        this.totalItems = total;
 
         // Extract unique levels
         this.levels = Array.from(
-          new Set(this.courses.map((c) => c.course_level).filter((l): l is string => !!l)),
+          new Set(this.courses.map((c) => c.course_level).filter((l): l is string => !!l))
         );
-
-        // Fix thumbnail paths
-    this.courses.forEach((c) => {
-      if (c.thumbnail_image && !c.thumbnail_image.startsWith('http')) {
-        console.log('Original thumbnail:', c.thumbnail_image); // Debug original value
-        // Path fixed to match your working URL
-        c.thumbnail_image = `https://dotbitz.com/public/assets/images/courses/${c.thumbnail_image}`;
-      } else if (!c.thumbnail_image) {
-        c.thumbnail_image = 'https://placehold.co/600x400?text=No+Image+Available';
-      }
-    });
 
         this.applyFilters();
         this.isLoading = false;
         this.cdr.detectChanges();
       },
       error: (err) => {
-        console.error('Failed to load guardian courses', err);
+        console.error('❌ Failed to load guardian courses', err);
+        console.error('Error details:', err.message, err.status);
         this.isLoading = false;
         this.cdr.detectChanges();
       },
     });
   }
 
+  private getImageUrl(path: string | undefined): string {
+    if (!path) {
+      return 'https://placehold.co/600x400?text=No+Image+Available';
+    }
+
+    // Already a full URL
+    if (path.startsWith('http://') || path.startsWith('https://')) {
+      return path;
+    }
+
+    // Clean path (remove leading slashes)
+    const cleanPath = path.replace(/^\/+/, '');
+
+    // Check if it's just a filename (no path)
+    if (!cleanPath.includes('/')) {
+      return `https://dotbitz.com/public/assets/images/courses/${cleanPath}`;
+    }
+
+    // Default: try to append to base URL
+    return `https://dotbitz.com/public/assets/images/courses/${cleanPath}`;
+  }
+
   applyFilters(): void {
     let result = [...this.courses];
 
+    // Search is already handled by API, but we can filter locally too
     if (this.searchTerm.trim()) {
       const term = this.searchTerm.toLowerCase();
       result = result.filter(
         (c) =>
-          c.course_name.toLowerCase().includes(term) || c.course_code.toLowerCase().includes(term),
+          c.course_name?.toLowerCase().includes(term) ||
+          c.course_code?.toLowerCase().includes(term)
       );
     }
 
@@ -101,15 +154,28 @@ export class GuardianCourseList implements OnInit, OnDestroy {
     }
 
     this.filteredCourses = result;
-    this.totalItems = result.length;
   }
 
   onSearch(): void {
+    // Use debounced search
     this.searchSubject.next(this.searchTerm);
   }
 
   onLevelChange(): void {
     this.applyFilters();
+  }
+
+  clearFilters(): void {
+    this.searchTerm = '';
+    this.selectedLevel = '';
+    this.loadCourses();
+  }
+
+  loadMore(): void {
+    if (this.currentPage < this.totalPages) {
+      this.currentPage++;
+      this.loadCourses();
+    }
   }
 
   trackById(index: number, item: Course): number {

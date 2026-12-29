@@ -146,7 +146,7 @@ export class InstructorMcqsAdd implements OnInit {
     forkJoin(observables).subscribe({
       next: () => {
         alert('All MCQs created successfully!');
-        this.router.navigate(['/instructor/mcqs']);
+        this.router.navigate(['/instructor/mcqs/list']);
       },
       error: (err: any) => {
         console.error(err);

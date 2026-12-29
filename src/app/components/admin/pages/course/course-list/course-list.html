@@ -192,10 +192,10 @@
           <!-- Instructor -->
           <div *ngIf="course.instructor" class="flex items-center gap-2 mb-4">
             <div class="w-6 h-6 rounded-full bg-[#073a89]/10 flex items-center justify-center text-[#073a89] text-xs font-medium">
-              {{ course.instructor.first_name.charAt(0) || '?' }}{{ course.instructor.last_name.charAt(0) || '' }}
+              {{ course?.instructor?.first_name?.charAt(0) || '?' }}{{ course?.instructor?.last_name?.charAt(0) || '' }}
             </div>
             <span class="text-xs text-gray-600 truncate">
-              {{ course.instructor.first_name || '' }} {{ course.instructor.last_name || '' }}
+              {{ course?.instructor?.first_name || '' }} {{ course?.instructor?.last_name || '' }}
             </span>
           </div>
 

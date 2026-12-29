@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { GuardianService } from '../../../../../services/guardian.service';
 import { CourseService } from '../../../../../services/course.service';
 import { OrderService } from '../../../../../services/order.service';
+import { ToastService } from '../../../../../services/toast.service';
 
 @Component({
   selector: 'app-guardian-checkout',
@@ -22,6 +23,8 @@ export class GuardianCheckout implements OnInit {
   // Selected Student
   selectedStudentId: number | null = null;
   selectedStudent: any = null;
+  autoSelectStudentId: number | null = null;
+  isAutoSelect: boolean = false;
 
   // Batch
   batches: any[] = [];
@@ -52,6 +55,7 @@ export class GuardianCheckout implements OnInit {
   financeProvider: string = '';
   batchFull: boolean = false;
   isAlreadyEnrolled: boolean = false;
+  requiresAssessment: boolean = false;
 
   // Monthly Payment Properties
   isMonthlyPayment: boolean = false;
@@ -65,11 +69,23 @@ export class GuardianCheckout implements OnInit {
     private courseService: CourseService,
     private guardianService: GuardianService,
     private orderService: OrderService,
+    private toastService: ToastService,
     private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
     const courseId = this.route.snapshot.paramMap.get('id');
+
+    // Check for auto-select query params
+    this.route.queryParams.subscribe(params => {
+      console.log('📦 Query params:', params);
+      if (params['student_id']) {
+        this.autoSelectStudentId = +params['student_id'];
+        this.isAutoSelect = params['auto_select'] === 'true';
+        console.log('🔄 Auto-select student:', this.autoSelectStudentId, 'Is auto select:', this.isAutoSelect);
+      }
+    });
+
     if (courseId) {
       this.fetchData(+courseId);
     }
@@ -78,11 +94,31 @@ export class GuardianCheckout implements OnInit {
   fetchData(courseId: number): void {
     this.loading = true;
 
-    // Load guardian profile with students
-    this.guardianService.getGuardianStudents().subscribe({
+    // Load guardian profile with students and eligibility
+    this.guardianService.getCheckoutGuardianStudents(courseId).subscribe({
       next: (res: any) => {
-        this.guardian = res;
+        console.log('📦 Guardian students response:', res);
+        this.guardian = res.guardian;
         this.students = res.students || [];
+        console.log('📦 Students loaded:', this.students.length);
+
+        // Auto-select student if provided
+        if (this.autoSelectStudentId) {
+          console.log('🔍 Looking for student with ID:', this.autoSelectStudentId);
+          const student = this.students.find(s => Number(s.id) === Number(this.autoSelectStudentId));
+          if (student) {
+            this.selectedStudentId = this.autoSelectStudentId;
+            this.selectedStudent = student;
+            console.log('✅ Auto-selected student:', student.first_name, student.last_name, student);
+
+            // Check eligibility immediately
+            this.onStudentChange();
+          } else {
+            console.warn('⚠️ Auto-select student not found:', this.autoSelectStudentId);
+            console.log('Available students:', this.students);
+          }
+        }
+
         this.loading = false;
         this.cdr.detectChanges();
       },
@@ -136,19 +172,65 @@ export class GuardianCheckout implements OnInit {
   }
 
   onStudentChange(): void {
+    console.log('🔄 onStudentChange called, selectedStudentId:', this.selectedStudentId);
+
     if (!this.selectedStudentId) {
       this.selectedStudent = null;
       this.isAlreadyEnrolled = false;
+      this.requiresAssessment = false;
       return;
     }
 
-    this.selectedStudent = this.students.find(s => s.id == this.selectedStudentId);
+    this.selectedStudent = this.students.find(s => Number(s.id) === Number(this.selectedStudentId));
+    console.log('🎯 Found student:', this.selectedStudent);
 
-    // Check if student is already enrolled
-    if (this.selectedStudent?.enrollments) {
-      this.isAlreadyEnrolled = this.selectedStudent.enrollments.some(
-        (e: any) => e.course_id == this.course?.id
-      );
+    // Use eligibility data from the API response
+    if (this.selectedStudent?.eligibility) {
+      this.isAlreadyEnrolled = this.selectedStudent.eligibility.already_enrolled || false;
+      this.requiresAssessment = this.selectedStudent.eligibility.requires_assessment || false;
+
+      // Show appropriate message based on eligibility
+      if (this.selectedStudent.eligibility.requires_assessment) {
+        this.showBatchChangeToastMessage(
+          'This student needs to complete the assessment before enrolling.',
+          'warning'
+        );
+        // Reset batch selection if assessment is required
+        this.batchId = null;
+        this.selectedBatch = null;
+        this.batchSchedules = [];
+      } else if (this.selectedStudent.eligibility.already_enrolled) {
+        this.showBatchChangeToastMessage(
+          'This student is already enrolled in this course.',
+          'warning'
+        );
+        // Reset batch selection if already enrolled
+        this.batchId = null;
+        this.selectedBatch = null;
+        this.batchSchedules = [];
+      } else if (this.selectedStudent.eligibility.can_enroll) {
+        // If auto-selected, show success message
+        if (this.isAutoSelect) {
+          this.showBatchChangeToastMessage(
+            `${this.selectedStudent.first_name} ${this.selectedStudent.last_name} is eligible to enroll!`,
+            'success'
+          );
+        } else {
+          this.showBatchChangeToastMessage(
+            'Student is eligible to enroll!',
+            'success'
+          );
+        }
+      }
+    } else {
+      // Fallback to old logic if eligibility not available
+      this.isAlreadyEnrolled = false;
+      this.requiresAssessment = false;
+      if (this.selectedStudent?.enrollments) {
+        this.isAlreadyEnrolled = this.selectedStudent.enrollments.some(
+          (e: any) => e.course_id == this.course?.id
+        );
+      }
     }
 
     this.cdr.detectChanges();
@@ -172,6 +254,20 @@ export class GuardianCheckout implements OnInit {
   onBatchChange(): void {
     this.batchFull = false;
     this.batchSchedules = [];
+
+    // Check if student is eligible before allowing batch selection
+    if (this.requiresAssessment || this.isAlreadyEnrolled) {
+      this.showBatchChangeToastMessage(
+        this.requiresAssessment ?
+          'Student must complete assessment before selecting a batch.' :
+          'Student is already enrolled. Cannot select a batch.',
+        'warning'
+      );
+      this.batchId = null;
+      this.selectedBatch = null;
+      this.cdr.detectChanges();
+      return;
+    }
 
     if (!this.batchId) {
       this.selectedBatch = null;
@@ -327,10 +423,36 @@ export class GuardianCheckout implements OnInit {
       this.showBatchChangeToastMessage('Please select a student', 'warning');
       return;
     }
+
+    // Check eligibility using the API data
+    if (this.selectedStudent?.eligibility) {
+      if (!this.selectedStudent.eligibility.can_enroll) {
+        this.showBatchChangeToastMessage(
+          this.selectedStudent.eligibility.message || 'This student is not eligible to enroll',
+          'warning'
+        );
+        return;
+      }
+      if (this.selectedStudent.eligibility.already_enrolled) {
+        this.showBatchChangeToastMessage('This student is already enrolled in this course!', 'warning');
+        return;
+      }
+      if (this.selectedStudent.eligibility.requires_assessment) {
+        this.showBatchChangeToastMessage('Student must complete assessment before enrollment!', 'warning');
+        return;
+      }
+    }
+
+    // Also check the local flags
     if (this.isAlreadyEnrolled) {
       this.showBatchChangeToastMessage('This student is already enrolled in this course!', 'warning');
       return;
     }
+    if (this.requiresAssessment) {
+      this.showBatchChangeToastMessage('Student must complete assessment before enrollment!', 'warning');
+      return;
+    }
+
     if (!this.batchId) {
       this.showBatchChangeToastMessage('Please select a batch', 'warning');
       return;
@@ -393,13 +515,20 @@ export class GuardianCheckout implements OnInit {
         if (res.success) {
           // Check if this is a Stripe payment that requires redirect
           if (res.data?.redirect && res.data?.checkout_url) {
+            // Store order info before redirect
+            if (res.data?.order_id) {
+              localStorage.setItem('pending_order_id', res.data.order_id.toString());
+            }
+            if (res.data?.order_number) {
+              localStorage.setItem('pending_order_number', res.data.order_number);
+            }
             // Redirect to Stripe Checkout page
             window.location.href = res.data.checkout_url;
           } else {
             // Non-Stripe payment (cash, bank transfer, etc.)
             this.showBatchChangeToastMessage(`Order placed successfully! Order #${res.data.order_number}`, 'success');
             setTimeout(() => {
-              this.router.navigate(['/guardian/courses']);
+              this.router.navigate(['/guardian/my-courses']);
             }, 2000);
           }
         } else {
@@ -482,5 +611,36 @@ export class GuardianCheckout implements OnInit {
       'sunday': 'Sun'
     };
     return dayMap[day.toLowerCase()] || day.substring(0, 3);
+  }
+
+  // Helper method to check if student is eligible
+  isStudentEligible(student: any): boolean {
+    if (!student || !student.eligibility) return false;
+    return student.eligibility.can_enroll || false;
+  }
+
+  // Helper method to get student status text
+  getStudentStatus(student: any): string {
+    if (!student || !student.eligibility) return '';
+    if (student.eligibility.already_enrolled) return 'Already Enrolled';
+    if (student.eligibility.requires_assessment) return 'Assessment Required';
+    if (student.eligibility.can_enroll) return 'Eligible';
+    return 'Not Eligible';
+  }
+
+  // Helper method to get student status color
+  getStudentStatusColor(student: any): string {
+    if (!student || !student.eligibility) return 'text-gray-500';
+    if (student.eligibility.already_enrolled) return 'text-red-600';
+    if (student.eligibility.requires_assessment) return 'text-yellow-600';
+    if (student.eligibility.can_enroll) return 'text-green-600';
+    return 'text-gray-500';
+  }
+
+  // Helper method to check if student selector should be hidden
+  shouldHideStudentSelector(): boolean {
+    const hide = this.isAutoSelect && !!this.autoSelectStudentId && !!this.selectedStudent;
+    console.log('🔍 shouldHideStudentSelector:', hide, 'isAutoSelect:', this.isAutoSelect, 'autoSelectStudentId:', this.autoSelectStudentId, 'selectedStudent:', !!this.selectedStudent);
+    return hide;
   }
 }

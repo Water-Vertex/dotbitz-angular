@@ -59,11 +59,44 @@ export class OrderService {
       .pipe(catchError((err) => throwError(() => err)));
   }
 
+  // order.service.ts
+placeMultiOrder(payload: any): Observable<any> {
+  return this.http.post(
+    `${environment.StudentApiUrl}/orders/multi`,
+    payload,
+    { headers: this.getHeaders() }
+  ).pipe(catchError(err => throwError(() => err)));
+}
+
   /**
    * Place order for guardian (parent purchasing for student)
+   * Now includes success_url and cancel_url for Stripe
    */
   placeGuardianOrder(payload: any): Observable<any> {
+    // Add default URLs if not provided
+    if (!payload.success_url) {
+      payload.success_url = `${window.location.origin}/guardian/payment/confirmation`;
+    }
+    if (!payload.cancel_url) {
+      payload.cancel_url = `${window.location.origin}/guardian/payment/cancellation`;
+    }
+
     return this.http.post(`${this.guardianApiUrl}/orders`, payload, { headers: this.getHeaders() })
+      .pipe(catchError((err) => throwError(() => err)));
+  }
+
+  /**
+   * Place order for student with payment URLs
+   */
+  placeStudentOrder(payload: any): Observable<any> {
+    if (!payload.success_url) {
+      payload.success_url = `${window.location.origin}/student/payment/confirmation`;
+    }
+    if (!payload.cancel_url) {
+      payload.cancel_url = `${window.location.origin}/student/payment/cancellation`;
+    }
+
+    return this.http.post(`${this.apiUrl}/orders`, payload, { headers: this.getHeaders() })
       .pipe(catchError((err) => throwError(() => err)));
   }
 
@@ -200,27 +233,34 @@ export class OrderService {
       .pipe(catchError((err) => throwError(() => err)));
   }
 
-  /**
-   * Verify payment after Stripe redirect
-   */
-  verifyPayment(sessionId: string, orderId: number): Observable<any> {
-    return this.http
-      .post(`${this.apiUrl}/orders/verify-payment`, {
-        session_id: sessionId,
-        order_id: orderId
-      }, { headers: this.getHeaders() })
-      .pipe(catchError((err) => throwError(() => err)));
-  }
+  // ============================================
+  // ✅ FIXED: Verification Methods using GET
+  // ============================================
 
   /**
-   * Verify payment for guardian after Stripe redirect
+   * Verify payment after Stripe redirect - Student (GET)
+   */
+ verifyPayment(sessionId: string, orderId: number): Observable<any> {
+  return this.http
+    .post(`${this.apiUrl}/orders/verify-payment`, {
+      session_id: sessionId,
+      order_id: orderId
+    }, { headers: this.getHeaders() })
+    .pipe(catchError((err) => throwError(() => err)));
+}
+
+  /**
+   * Verify payment for guardian after Stripe redirect (GET)
    */
   verifyGuardianPayment(sessionId: string, orderId: number): Observable<any> {
     return this.http
-      .post(`${this.guardianApiUrl}/orders/verify-payment`, {
-        session_id: sessionId,
-        order_id: orderId
-      }, { headers: this.getHeaders() })
+      .get(`${this.guardianApiUrl}/orders/verify-payment`, {
+        headers: this.getHeaders(),
+        params: {
+          session_id: sessionId,
+          order_id: orderId.toString()
+        }
+      })
       .pipe(catchError((err) => throwError(() => err)));
   }
 
@@ -319,35 +359,109 @@ export class OrderService {
   }
 
   getAdminBills(status?: string, search?: string): Observable<any> {
-  let url = `${environment.AdminApiUrl}/bills`;
-  const params: string[] = [];
+    let url = `${environment.AdminApiUrl}/bills`;
+    const params: string[] = [];
 
-  if (status) params.push(`status=${status}`);
-  if (search) params.push(`search=${search}`);
-  if (params.length) url += `?${params.join('&')}`;
+    if (status) params.push(`status=${status}`);
+    if (search) params.push(`search=${search}`);
+    if (params.length) url += `?${params.join('&')}`;
 
-  return this.http.get(url, { headers: this.getHeaders() });
-}
+    return this.http.get(url, { headers: this.getHeaders() });
+  }
 
-// Admin - Bill detail
-getAdminBillDetail(orderId: number): Observable<any> {
-  return this.http.get(
-    `${environment.AdminApiUrl}/bills/${orderId}`,
-    { headers: this.getHeaders() }
-  );
-}
-getStudentBills(): Observable<any> {
-  return this.http.get(
-    `${this.apiUrl}/my-bills`,
-    { headers: this.getHeaders() }
-  );
-}
+  // Admin - Bill detail
+  getAdminBillDetail(orderId: number): Observable<any> {
+    return this.http.get(
+      `${environment.AdminApiUrl}/bills/${orderId}`,
+      { headers: this.getHeaders() }
+    );
+  }
 
-// Guardian - My bills
-getGuardianBills(): Observable<any> {
-  return this.http.get(
-    `${this.guardianApiUrl}/my-bills`,
-    { headers: this.getHeaders() }
-  );
-}
+  getStudentBills(): Observable<any> {
+    return this.http.get(
+      `${this.apiUrl}/my-bills`,
+      { headers: this.getHeaders() }
+    );
+  }
+
+  // Guardian - My bills
+  getGuardianBills(): Observable<any> {
+    return this.http.get(
+      `${this.guardianApiUrl}/my-bills`,
+      { headers: this.getHeaders() }
+    );
+  }
+
+  // ============================================
+  // Payment Confirmation & Verification Methods
+  // ============================================
+
+  /**
+   * Confirm payment session - Student
+   * This handles the Stripe redirect confirmation
+   */
+  confirmPayment(sessionId: string, orderId: number): Observable<any> {
+    return this.http
+      .post(`${this.apiUrl}/payment/confirm`, {
+        session_id: sessionId,
+        order_id: orderId
+      }, { headers: this.getHeaders() })
+      .pipe(catchError((err) => throwError(() => err)));
+  }
+
+  /**
+   * Confirm payment session - Guardian
+   */
+  confirmGuardianPayment(sessionId: string, orderId: number): Observable<any> {
+    return this.http
+      .post(`${this.guardianApiUrl}/payment/confirm`, {
+        session_id: sessionId,
+        order_id: orderId
+      }, { headers: this.getHeaders() })
+      .pipe(catchError((err) => throwError(() => err)));
+  }
+
+  /**
+   * Cancel payment session - Student
+   */
+  cancelPayment(orderId: number): Observable<any> {
+    return this.http
+      .post(`${this.apiUrl}/payment/cancel`, {
+        order_id: orderId
+      }, { headers: this.getHeaders() })
+      .pipe(catchError((err) => throwError(() => err)));
+  }
+
+  /**
+   * Cancel payment session - Guardian
+   */
+  cancelGuardianPayment(orderId: number): Observable<any> {
+    return this.http
+      .post(`${this.guardianApiUrl}/payment/cancel`, {
+        order_id: orderId
+      }, { headers: this.getHeaders() })
+      .pipe(catchError((err) => throwError(() => err)));
+  }
+
+  /**
+   * Get payment session status - Student
+   */
+  getPaymentSessionStatus(sessionId: string): Observable<any> {
+    return this.http
+      .get(`${this.apiUrl}/payment/session/${sessionId}`, {
+        headers: this.getHeaders()
+      })
+      .pipe(catchError((err) => throwError(() => err)));
+  }
+
+  /**
+   * Get payment session status - Guardian
+   */
+  getGuardianPaymentSessionStatus(sessionId: string): Observable<any> {
+    return this.http
+      .get(`${this.guardianApiUrl}/payment/session/${sessionId}`, {
+        headers: this.getHeaders()
+      })
+      .pipe(catchError((err) => throwError(() => err)));
+  }
 }

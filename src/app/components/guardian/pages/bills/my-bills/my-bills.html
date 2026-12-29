@@ -27,12 +27,12 @@
           <div class="grid grid-cols-2 gap-4">
             <div class="bg-gray-50 rounded-xl p-4">
               <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Student</p>
-              <p class="font-semibold text-gray-900">{{ selectedOrder.student_name }}</p>
-              <p class="text-xs text-gray-500">{{ selectedOrder.student_email }}</p>
+              <p class="font-semibold text-gray-900">{{ selectedOrder.student_name || 'N/A' }}</p>
+              <p class="text-xs text-gray-500">{{ selectedOrder.student_email || 'N/A' }}</p>
             </div>
             <div class="bg-gray-50 rounded-xl p-4">
               <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Guardian</p>
-              <p class="font-semibold text-gray-900">{{ selectedOrder.guardian_name }}</p>
+              <p class="font-semibold text-gray-900">{{ selectedOrder.guardian_name || 'N/A' }}</p>
               <p *ngIf="selectedOrder.guardian_email" class="text-xs text-gray-500">
                 {{ selectedOrder.guardian_email }}
               </p>
@@ -41,16 +41,26 @@
 
           <!-- Courses -->
           <div class="bg-gray-50 rounded-xl overflow-hidden">
-            <div class="px-4 py-3 border-b border-gray-200">
+            <div class="px-4 py-3 border-b border-gray-200 flex items-center justify-between">
               <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                Courses ({{ selectedOrder.courses?.length || 0 }})
+                Courses ({{ getCourseCount(selectedOrder) }})
               </p>
+              <span class="text-xs text-gray-400">Price</span>
             </div>
             <div class="divide-y divide-gray-200">
               <div *ngFor="let course of selectedOrder.courses"
                 class="px-4 py-3 flex items-center justify-between text-sm">
-                <span class="font-medium text-gray-800">{{ course.course_name }}</span>
+                <div>
+                  <span class="font-medium text-gray-800">{{ course.course_name }}</span>
+                  <span *ngIf="course.course_code" class="text-xs text-gray-400 ml-2">
+                    ({{ course.course_code }})
+                  </span>
+                </div>
                 <span class="text-gray-600">{{ formatCurrency(course.price) }}</span>
+              </div>
+              <div *ngIf="!selectedOrder.courses || selectedOrder.courses.length === 0"
+                class="px-4 py-3 text-sm text-gray-500 text-center">
+                No courses found
               </div>
             </div>
           </div>
@@ -61,18 +71,29 @@
               <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Payment</p>
               <div class="flex justify-between">
                 <span class="text-gray-500">Method</span>
-                <span class="capitalize font-medium">{{ selectedOrder.payment_method }}</span>
+                <span class="capitalize font-medium">{{ selectedOrder.payment_method || 'N/A' }}</span>
               </div>
               <div class="flex justify-between">
                 <span class="text-gray-500">Status</span>
                 <span class="px-2 py-0.5 rounded-full text-xs font-medium capitalize"
                   [ngClass]="getStatusClass(selectedOrder.status)">
-                  {{ selectedOrder.status }}
+                  {{ selectedOrder.status || 'N/A' }}
+                </span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-gray-500">Payment Status</span>
+                <span class="px-2 py-0.5 rounded-full text-xs font-medium capitalize"
+                  [ngClass]="getPaymentStatusClass(selectedOrder.payment_status)">
+                  {{ selectedOrder.payment_status || 'N/A' }}
                 </span>
               </div>
               <div *ngIf="selectedOrder.ordered_at" class="flex justify-between">
                 <span class="text-gray-500">Date</span>
                 <span class="text-xs">{{ selectedOrder.ordered_at | date: 'MMM d, yyyy' }}</span>
+              </div>
+              <div *ngIf="selectedOrder.paid_at" class="flex justify-between">
+                <span class="text-gray-500">Paid At</span>
+                <span class="text-xs">{{ selectedOrder.paid_at | date: 'MMM d, yyyy h:mm a' }}</span>
               </div>
             </div>
 
@@ -101,19 +122,27 @@
             </div>
           </div>
 
+          <!-- Modal Actions -->
+          <div class="flex gap-3 pt-2">
+
+            <button (click)="closeDetail()"
+              class="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium">
+              Close
+            </button>
+          </div>
         </div>
       </div>
     </div>
 
     <!-- Page Header -->
-    <div class="mb-6 flex items-center justify-between">
+    <div class="mb-6 flex items-center justify-between flex-wrap gap-3">
       <div>
         <h1 class="text-2xl font-bold text-gray-900">My Bills</h1>
         <p class="text-gray-500 mt-1 text-sm">Your order and payment history</p>
       </div>
       <button (click)="loadBills()" [disabled]="loading"
-        class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center
-               gap-2 text-sm font-medium disabled:opacity-50">
+        class="px-4 py-2 bg-[#073a89] text-white rounded-lg hover:bg-[#052b63] flex items-center
+               gap-2 text-sm font-medium disabled:opacity-50 transition-colors">
         <i class="fas fa-sync-alt" [class.animate-spin]="loading"></i>
         Refresh
       </button>
@@ -126,30 +155,46 @@
       <p class="text-gray-500 text-sm">Loading your bills...</p>
     </div>
 
+    <!-- Error Message -->
+    <div *ngIf="!loading && errorMessage"
+      class="bg-red-50 border border-red-200 rounded-2xl p-4 text-center">
+      <p class="text-sm text-red-600">{{ errorMessage }}</p>
+      <button (click)="loadBills()" class="mt-2 text-sm text-[#073a89] hover:underline font-medium">
+        Try Again
+      </button>
+    </div>
+
     <!-- Empty -->
-    <div *ngIf="!loading && bills.length === 0"
+    <div *ngIf="!loading && !errorMessage && bills.length === 0"
       class="bg-white rounded-2xl border border-gray-200 p-12 text-center shadow-sm">
       <i class="fas fa-receipt text-4xl text-gray-300 mb-3 block"></i>
       <p class="text-gray-500">No orders found.</p>
+      <p class="text-sm text-gray-400 mt-1">Your purchases will appear here.</p>
     </div>
 
     <!-- Bills List -->
-    <div *ngIf="!loading && bills.length > 0" class="space-y-4">
-      <div *ngFor="let bill of bills; let i = index"
+    <div *ngIf="!loading && !errorMessage && bills.length > 0" class="space-y-4">
+      <div *ngFor="let bill of bills"
         class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5
                hover:border-[#073a89]/30 transition-colors">
 
         <div class="flex items-start justify-between gap-4 flex-wrap">
 
           <!-- Left -->
-          <div class="flex-1">
-            <div class="flex items-center gap-3 mb-2">
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-3 mb-2 flex-wrap">
               <span class="font-mono text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded">
-                {{ bill.order_number }}
+                #{{ bill.order_number }}
               </span>
-              <span class="px-2 py-0.5 rounded-full text-xs font-medium capitalize"
+              <span class="px-2 py-0.5 rounded-full text-xs font-medium capitalize flex items-center gap-1"
                 [ngClass]="getStatusClass(bill.status)">
-                {{ bill.status }}
+                <i [class]="'fas ' + getOrderStatusIcon(bill.status) + ' text-xs'"></i>
+                {{ bill.status || 'N/A' }}
+              </span>
+              <span *ngIf="bill.payment_status"
+                class="px-2 py-0.5 rounded-full text-xs font-medium capitalize"
+                [ngClass]="getPaymentStatusClass(bill.payment_status)">
+                Payment: {{ bill.payment_status }}
               </span>
             </div>
 
@@ -159,37 +204,54 @@
                 class="text-xs px-2 py-1 bg-blue-50 text-blue-700 rounded-lg">
                 {{ course.course_name }}
               </span>
+              <span *ngIf="!bill.courses || bill.courses.length === 0"
+                class="text-xs text-gray-400">No courses</span>
             </div>
 
             <!-- Guardian -->
-            <p *ngIf="bill.guardian_name !== '--'" class="text-xs text-gray-500">
+            <p *ngIf="bill.guardian_name && bill.guardian_name !== '--'" class="text-xs text-gray-500">
               <i class="fas fa-user-tie mr-1"></i>
               Guardian: {{ bill.guardian_name }}
             </p>
 
             <p class="text-xs text-gray-400 mt-1">
+              <i class="far fa-calendar-alt mr-1"></i>
               {{ bill.ordered_at | date: 'MMM d, yyyy h:mm a' }}
             </p>
           </div>
 
           <!-- Right -->
-          <div class="text-right">
+          <div class="text-right shrink-0">
             <p class="text-2xl font-bold text-[#073a89]">
               {{ formatCurrency(bill.total_amount) }}
             </p>
             <p *ngIf="bill.discount" class="text-xs text-green-600">
+              <i class="fas fa-tag mr-1"></i>
               -{{ formatCurrency(bill.discount) }} discount
             </p>
-            <p class="text-xs text-gray-500 capitalize mt-1">{{ bill.payment_method }}</p>
-            <button (click)="viewDetail(bill)"
-              class="mt-3 px-3 py-1.5 bg-[#073a89] text-white rounded-lg text-xs font-medium
-                     hover:bg-[#052b63] transition-colors">
-              <i class="fas fa-eye mr-1"></i> View Details
-            </button>
+            <p class="text-xs text-gray-500 capitalize mt-1">
+              <i class="fas fa-credit-card mr-1"></i>
+              {{ bill.payment_method || 'N/A' }}
+            </p>
+            <div class="mt-3 flex gap-2 justify-end">
+              
+              <button (click)="viewDetail(bill)"
+                class="px-3 py-1.5 bg-[#073a89] text-white rounded-lg text-xs font-medium
+                       hover:bg-[#052b63] transition-colors">
+                <i class="fas fa-eye mr-1"></i> Details
+              </button>
+            </div>
           </div>
 
         </div>
       </div>
+    </div>
+
+    <!-- Footer -->
+    <div *ngIf="!loading && !errorMessage && bills.length > 0" class="mt-6 text-center">
+      <p class="text-xs text-gray-400">
+        Showing {{ bills.length }} order{{ bills.length > 1 ? 's' : '' }}
+      </p>
     </div>
 
   </div>
